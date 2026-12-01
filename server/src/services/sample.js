@@ -35,7 +35,7 @@ export function buildSample({ demo = false } = {}) {
 
   /* Accommodation: Site → Building → Floor → Room → Bed */
   DB.sites.push({ id: 'ST1', name: 'Main Campus' }, { id: 'ST2', name: 'Annexe Campus' }); seq.st = 2;
-  const BL = [['BL1', 'ST1', 'Mangal Bhawan', ['Ground', 'First', 'Second'], 'M', 'Male', 4], ['BL2', 'ST1', 'Shakti Bhawan', ['Ground', 'First', 'Second'], 'S', 'Female', 4], ['BL3', 'ST2', 'Seva Sadan', ['Ground', 'First'], 'V', 'Any', 6]];
+  const BL = [['BL1', 'ST1', 'Mangal Bhawan', ['Ground', 'First', 'Second'], 'M', 'Male', 4], ['BL2', 'ST1', 'Shakti Bhawan', ['Ground', 'First', 'Second'], 'S', 'Female', 4], ['BL3', 'ST2', 'Vivek Bhawan', ['Ground', 'First'], 'V', 'Any', 6]];
   seq.bl = 3;
   BL.forEach(b => {
     DB.buildings.push({ id: b[0], siteId: b[1], name: b[2], floors: b[3] });
