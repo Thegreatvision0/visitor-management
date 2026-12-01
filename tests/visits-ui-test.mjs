@@ -36,6 +36,9 @@ try {
   await H.click('.mdl button:has-text("Create link")'); await H.waitForSelector('.mdl h2:has-text("Share the registration link")');
   const link = await H.inputValue('.mdl input.in');
   ok(/\/guest\/[A-Za-z0-9_-]{20,}$/.test(link) && (await H.getAttribute('.mdl a:has-text("WhatsApp")', 'href')).startsWith('https://wa.me/919876512345'), 'link created with WhatsApp share to the guest');
+  await H.waitForSelector('.mdl img[alt^="QR code"]');
+  ok((await H.getAttribute('.mdl img[alt^="QR code"]', 'src')).startsWith('data:image/png') && await H.locator('.mdl a[download]:has-text("Download QR")').count() === 1, 'QR code of the link shown, with download');
+  await H.locator('.mdl').screenshot({ path: 'v-share-link-qr.png' });
   await H.keyboard.press('Escape');
   // 2. guest registers (phone, not signed in)
   const Gp = await (await b.newContext(devices['iPhone 13'])).newPage(); Gp.on('pageerror', e => errs.push('guest: ' + e.message));

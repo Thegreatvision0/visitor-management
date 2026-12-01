@@ -7,6 +7,7 @@ import { fd, fdt, today, addDays } from '@shared/dates.js';
 import { PARKINGS, APPROVAL_PARKING, VEHICLE_TYPES, timeAdd, visitNeedsApproval } from '@shared/constants.js';
 import { inviteSchema, firstIssue } from '@shared/schemas.js';
 import { personName } from '@shared/text.js';
+import QRCode from 'qrcode';
 
 /* guests open the link from their own phones, so it must use the public address when one is configured */
 let publicUrl = '';
@@ -71,12 +72,25 @@ export function shareLink(app, v) {
   app.openModal(<Modal title="Share the registration link" footer={<CloseBtn />}>
     <p>Send this link to {name || 'the guest'}. It works on any phone, without signing in, for 14 days.</p>
     <input className="in" readOnly value={link} onFocus={e => e.target.select()} style={{ width: '100%', marginBottom: 10 }} />
+    <LinkQr link={link} name={name} />
     <div className="acts">
       <a className="btn pri" href={`https://wa.me/${mob}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Share on WhatsApp</a>
       <button className="btn" onClick={copy}>Copy link</button>
       {navigator.share ? <button className="btn" onClick={() => navigator.share({ title: 'DJJS Nurmahal visit', text, url: link }).catch(() => {})}>Share…</button> : null}
     </div>
   </Modal>);
+}
+/** QR code of the registration link: the guest scans it with a phone camera (drawn in the browser — the page's security policy allows no outside images). */
+function LinkQr({ link, name }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => { let on = true; QRCode.toDataURL(link, { width: 480, margin: 2, errorCorrectionLevel: 'M' }).then(u => { if (on) setSrc(u); }).catch(() => {}); return () => { on = false; }; }, [link]);
+  if (!src) return null;
+  const file = 'registration-qr' + (name ? '-' + name.replace(/[^\w]+/g, '-').toLowerCase() : '') + '.png';
+  return <div style={{ textAlign: 'center', marginBottom: 12 }}>
+    <img src={src} alt="QR code of the registration link" width={220} height={220} style={{ background: '#fff', borderRadius: 8 }} />
+    <div className="muted" style={{ fontSize: '.9em', margin: '4px 0 8px' }}>Scan with the phone camera to open the registration form.</div>
+    <a className="btn" href={src} download={file}>Download QR</a>
+  </div>;
 }
 /** After confirmation: tell the guest the details (WhatsApp). */
 function confirmText(D, v) {
