@@ -16,6 +16,15 @@ import { natCmp } from '@shared/text.js';
 const memberLabel = m => m.id + ' · ' + m.name + ' · ' + m.mobile;
 const pickId = s => (String(s).match(/NM-\d+/) || [])[0];
 
+/* large databases (working-set mode): the member list fills from the server as the name, ID or mobile is typed */
+let lookT = 0;
+const lookMember = (app, v) => {
+  const { D } = app, s = String(v || '').trim();
+  clearTimeout(lookT);
+  if (!D.partial || s.length < 2 || D.member(pickId(v))) return;
+  lookT = setTimeout(() => app.api.get(`/members/search?q=${encodeURIComponent(s)}&size=20`).then(app.absorb).catch(() => {}), 300);
+};
+
 /** Pre-registration / walk-in form. `walk` → reception walk-in. */
 function RegForm({ id, presetMember, walk, presetType }) {
   const app = useApp(), { D, me, api, mutate } = app;
@@ -49,7 +58,7 @@ function RegForm({ id, presetMember, walk, presetType }) {
   return <FormModal title={walk ? 'Register walk-in visitor' : ex ? `Edit ${ex.id}` : 'New pre-registration'} wide values={values} fields={fields}
     check={v => { const i = firstIssue(regSchema, { ...v, memberId: pickId(v.member) || '' }); return i && i.field === 'memberId' ? { field: 'member', message: 'Select an existing member from the list, or create a new member first.' } : i; }}
     datalists={{ dlM: pool.map(memberLabel) }}
-    onChange={(n, v, all) => { if (n === 'member') { const m = D.member(pickId(v)); if (m) return { branchId: m.branchId }; } if (n === 'arrival' || n === 'departure') return autoType(all.arrival, all.departure, rules); }}
+    onChange={(n, v, all) => { if (n === 'member') { lookMember(app, v); const m = D.member(pickId(v)); if (m) return { branchId: m.branchId }; } if (n === 'arrival' || n === 'departure') return autoType(all.arrival, all.departure, rules); }}
     buttons={(walk ? [] : [{ label: 'Save draft', cls: '', run: save('draft') }]).concat([{ label: walk ? (auto ? 'Register & approve' : 'Send for approval') : 'Submit for approval', run: save(walk ? 'walkin' : 'submit') }])} />;
 }
 export const regNew = (app, memberId) => app.openModal(<RegForm presetMember={memberId || null} />);
@@ -71,7 +80,12 @@ function RegView({ id }) {
     <div className="tl">{r.history.length ? r.history.map((h, i) => <div key={i}><small>{fdt(h.at)} · {h.by}</small><br />{h.text}</div>) : '—'}</div>
   </Modal>;
 }
-export const regView = (app, id) => app.openModal(<RegView id={id} />);
+/* large databases: a closed request in the snapshot carries only its last history line; the full record is fetched first */
+export const regView = async (app, id) => {
+  const r = app.D && app.D.reg(id);
+  if (app.D && app.D.partial && (!r || r.trimmed)) { try { app.absorb(await app.api.get(`/regs/${encodeURIComponent(id)}`)); } catch (e) { app.toast(e.message, 'bad'); return; } }
+  app.openModal(<RegView id={id} />);
+};
 
 export function extReq(app, id) {
   const { D, api, mutate } = app, r = D.reg(id);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../context.jsx';
 import { PageHead, PBtn, Btn, Table, Badge, Avatar, FInput, FSelect, SavedFilters, RowMenu, Mobile } from '../components/ui.jsx';
 import { confirm } from '../components/Modal.jsx';
@@ -17,8 +17,25 @@ export default function Members() {
   const q = (f['mem.q'] || '').toLowerCase(), br = f['mem.br'], st = f['mem.st'], ty = f['mem.ty'], rs = f['mem.rs'];
   /* branch filter offers only the branches of the chosen state */
   const brOpts = D.branchOpts().filter(o => !st || o.state === st);
+  /* large databases (working-set mode): the server filters and pages, 50 at a time; small ones filter here */
+  const [page, setPage] = useState(1), [srv, setSrv] = useState({ ids: [], total: 0, page: 1, busy: false, err: '' });
+  useEffect(() => { setPage(1); }, [q, br, st, ty, rs, arch]);
+  useEffect(() => {
+    if (!D.partial) return undefined;
+    let on = true;
+    const t = setTimeout(async () => {
+      setSrv(s => ({ ...s, busy: true }));
+      try {
+        const p = new URLSearchParams({ q, state: st || '', branch: br || '', type: ty || '', status: arch ? '' : rs || '', view: arch ? 'archived' : '', page, size: 50, sort: 'new' });
+        const r = await app.api.get('/members/search?' + p);
+        if (!on) return;
+        app.absorb(r); setSrv({ ids: r.rows.map(m => m.id), total: r.total, page: r.page, busy: false, err: '' });
+      } catch (e) { if (on) setSrv(s => ({ ...s, busy: false, err: e.message })); }
+    }, 250);
+    return () => { on = false; clearTimeout(t); };
+  }, [D.partial, q, br, st, ty, rs, arch, page, app.data.rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const pool = arch ? D.archivedMembers() : D.members();
-  const list = pool.filter(m => (!q || (m.id + m.name + m.mobile).toLowerCase().includes(q)) && (!br || m.branchId === br) && (!st || m.state === st) && (!ty || m.type === ty) && (!rs || D.residency(m) === rs))
+  const list = D.partial ? srv.ids.map(D.member).filter(Boolean) : pool.filter(m => (!q || (m.id + m.name + m.mobile).toLowerCase().includes(q)) && (!br || m.branchId === br) && (!st || m.state === st) && (!ty || m.type === ty) && (!rs || D.residency(m) === rs))
     .sort((a, b) => b.id.localeCompare(a.id)); // newest members first
   const resB = m => { const s = D.residency(m); return <Badge s={s} cls={RES_CLS[s]} />; };
   const cols = [
@@ -48,8 +65,8 @@ export default function Members() {
     <PageHead title="Member Master" sub="One permanent Member ID per person. Visits, sewa and stays all link to this ID.">{D.canEdit('members') ? <PBtn onClick={() => memberAdd(app)}>+ Add member</PBtn> : null}</PageHead>
     <div className="card">
       <div className="fchips">
-        <button type="button" className={'fchip' + (arch ? '' : ' on')} aria-pressed={!arch} onClick={() => { setF('mem.view', ''); setSel(new Set()); }}>Active <b>{D.members().length}</b></button>
-        <button type="button" className={'fchip' + (arch ? ' on' : '')} aria-pressed={arch} onClick={() => { setF('mem.view', 'archived'); setSel(new Set()); }}>Archived <b>{D.archivedMembers().length}</b></button>
+        <button type="button" className={'fchip' + (arch ? '' : ' on')} aria-pressed={!arch} onClick={() => { setF('mem.view', ''); setSel(new Set()); }}>Active <b>{D.memberCount().toLocaleString('en-IN')}</b></button>
+        <button type="button" className={'fchip' + (arch ? ' on' : '')} aria-pressed={arch} onClick={() => { setF('mem.view', 'archived'); setSel(new Set()); }}>Archived <b>{D.archivedCount().toLocaleString('en-IN')}</b></button>
       </div>
       <div className="filters">
         <FInput k="mem.q" ph="Search ID, name, mobile…" />
@@ -59,9 +76,16 @@ export default function Members() {
         {arch ? null : <FSelect k="mem.rs" opts={RES} all="Any status" />}
         <SavedFilters page="members" keys={FKEYS} />
       </div>
-      <div className="muted" style={{ marginBottom: 6 }}>{list.length} member(s){arch ? ' archived — search by ID finds them too' : ''}</div>
+      {D.partial
+        ? <div className="muted" style={{ marginBottom: 6 }}>{srv.err ? <span className="bad">{srv.err}</span> : srv.busy && !srv.ids.length ? 'Searching…' : `${srv.total.toLocaleString('en-IN')} member(s)${arch ? ' archived' : ''} · showing ${srv.total ? (srv.page - 1) * 50 + 1 : 0}–${Math.min(srv.page * 50, srv.total)}`}</div>
+        : <div className="muted" style={{ marginBottom: 6 }}>{list.length} member(s){arch ? ' archived — search by ID finds them too' : ''}</div>}
       <Table id="members" csv={arch ? 'archived-members' : 'members'} cols={cols} rows={list} empty={arch ? 'No archived members.' : 'No members match the filters.'}
-        select={!arch && D.canEdit('members') ? { sel, set: setSel } : null} bulk={<Btn cls="dng" onClick={bulkArchive}>Archive selected</Btn>} />
+        select={!arch && D.canEdit('members') ? { sel, set: setSel } : null} bulk={<Btn cls="dng" onClick={bulkArchive}>Archive selected</Btn>} pageSize={D.partial ? 50 : undefined} />
+      {D.partial && srv.total > 50 ? <div className="acts" style={{ marginTop: 8 }} aria-label="Pages">
+        <Btn onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1 || srv.busy}>‹ Previous 50</Btn>
+        <span className="muted">Page {page.toLocaleString('en-IN')} of {Math.ceil(srv.total / 50).toLocaleString('en-IN')}</span>
+        <Btn onClick={() => setPage(p => p + 1)} disabled={page * 50 >= srv.total || srv.busy}>Next 50 ›</Btn>
+      </div> : null}
     </div>
   </>;
 }

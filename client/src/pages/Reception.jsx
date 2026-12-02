@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useApp } from '../context.jsx';
 import { PageHead, PBtn, Btn, Table, Badge, Avatar, Tabs, useTab, FInput, Mobile, StayBadge } from '../components/ui.jsx';
 import { fd, fdt, today } from '@shared/dates.js';
@@ -14,6 +15,12 @@ export default function Reception() {
   const dep = df === 'today' ? K.dueToday : df === 'od' ? K.overdue : K.overdue.concat(K.dueToday);
   const chip = (k, key, l, n, help, cls) => <button type="button" className={'fchip' + ((ui.f[key] || '') === k ? ' on' : '') + (cls ? ' ' + cls : '')} aria-pressed={(ui.f[key] || '') === k} title={help} onClick={() => app.setF(key, k)}>{l} <b>{n}</b></button>;
   const tab = useTab('reception', 'a'), q = (ui.f['rc.q'] || '').toLowerCase();
+  /* large databases (working-set mode): members outside the working set are looked up on the server */
+  useEffect(() => {
+    if (!D.partial || q.trim().length < 2) return undefined;
+    const tm = setTimeout(() => app.api.get(`/members/search?q=${encodeURIComponent(q.trim())}&size=10`).then(app.absorb).catch(() => {}), 300);
+    return () => clearTimeout(tm);
+  }, [q, D.partial]); // eslint-disable-line react-hooks/exhaustive-deps
   const match = r => !q || (r.id + D.mName(r.memberId) + r.memberId + ((D.member(r.memberId) || {}).mobile || '')).toLowerCase().includes(q);
   const who = r => { const m = D.member(r.memberId); return <div className="who"><Avatar m={m} /><div><b>{D.mName(r.memberId)}</b><br /><small>{r.memberId} · <Mobile m={m} /></small></div></div>; };
   const bedC = r => { const a = D.activeAlloc(r.id); return a ? D.bedShort(D.bedO(a.bedId)) : <small>Not allocated</small>; };

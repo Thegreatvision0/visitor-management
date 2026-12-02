@@ -12,7 +12,7 @@ const word = (w, keepCaps) => keepCaps && /^[A-Z0-9&.]{2,4}$/.test(w) ? w
 export function personName(s) {
   let t = cleanText(s);
   if (!t) return '';
-  t = t.replace(/([a-z])([A-Z])/g, '$1 $2')        // a missing space between two words
+  t = t.replace(/([a-z])([A-Z][a-z])/g, '$1 $2')   // a missing space between two words ("SukhwinderSingh"), not a mistyped case ("rAJESH")
     .replace(/\s*\.\s*/g, '. ').replace(/\s*,\s*/g, ', ').trim().replace(/[.,]$/, m => m === '.' ? '.' : '');
   const allCaps = !/[a-z]/.test(t);                  // typed in capitals: treat every word as a normal word
   return t.split(' ').map((w, i) => i && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : word(w, !allCaps)).join(' ').replace(/\s+/g, ' ').trim();

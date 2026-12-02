@@ -1,0 +1,15 @@
+# Keeps the Vercel API function and its MongoDB Atlas connection warm, so the first request
+# after a quiet period does not wait ~3 s (test report PERF-L1). Free on GitHub; runs every 10 minutes.
+# GitHub pauses scheduled workflows after 60 days without commits; re-enable under Actions if that happens.
+name: Keep API warm
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /api/health
+        run: curl -fsS --max-time 30 https://visitor-management-client-taupe.vercel.app/api/health

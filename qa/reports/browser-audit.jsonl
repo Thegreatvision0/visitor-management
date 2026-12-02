@@ -1,0 +1,30 @@
+Migrations applied: 001-notification-kinds, 002-stay-rules, 003-bed-lock-index
+Database was empty — sample data loaded.
+Demo users created (password: Noormahal@123). See README.
+{"id":"UI-001","cat":"Responsive","feature":"All 12 pages","scenario":"Phone 375×812: pages load, no sideways scrolling","expected":"no horizontal overflow, heading shown","actual":"all 12 pages OK","status":"PASS","sev":"","fix":""}
+{"id":"UI-002","cat":"Error handling","feature":"JavaScript errors","scenario":"Phone 375×812: browser errors while visiting all pages","expected":"0 errors","actual":"0","status":"PASS","sev":"","fix":""}
+{"id":"UI-003","cat":"Performance","feature":"Page navigation","scenario":"Phone 375×812: each page shows within 3 s (local)","expected":"< 3000 ms","actual":"all < 3 s","status":"PASS","sev":"","fix":""}
+{"id":"UI-004","cat":"Responsive","feature":"Guest registration page","scenario":"Phone 375×812: public guest form fits the screen","expected":"no horizontal overflow","actual":"fits","status":"PASS","sev":"","fix":""}
+{"id":"UI-005","cat":"Responsive","feature":"All 12 pages","scenario":"Tablet 768×1024: pages load, no sideways scrolling","expected":"no horizontal overflow, heading shown","actual":"all 12 pages OK","status":"PASS","sev":"","fix":""}
+{"id":"UI-006","cat":"Error handling","feature":"JavaScript errors","scenario":"Tablet 768×1024: browser errors while visiting all pages","expected":"0 errors","actual":"0","status":"PASS","sev":"","fix":""}
+{"id":"UI-007","cat":"Performance","feature":"Page navigation","scenario":"Tablet 768×1024: each page shows within 3 s (local)","expected":"< 3000 ms","actual":"all < 3 s","status":"PASS","sev":"","fix":""}
+{"id":"UI-008","cat":"Responsive","feature":"Guest registration page","scenario":"Tablet 768×1024: public guest form fits the screen","expected":"no horizontal overflow","actual":"fits","status":"PASS","sev":"","fix":""}
+{"id":"UI-009","cat":"Responsive","feature":"All 12 pages","scenario":"Desktop 1366×900: pages load, no sideways scrolling","expected":"no horizontal overflow, heading shown","actual":"all 12 pages OK","status":"PASS","sev":"","fix":""}
+{"id":"UI-010","cat":"Error handling","feature":"JavaScript errors","scenario":"Desktop 1366×900: browser errors while visiting all pages","expected":"0 errors","actual":"0","status":"PASS","sev":"","fix":""}
+{"id":"UI-011","cat":"Performance","feature":"Page navigation","scenario":"Desktop 1366×900: each page shows within 3 s (local)","expected":"< 3000 ms","actual":"all < 3 s","status":"PASS","sev":"","fix":""}
+{"id":"UI-012","cat":"Responsive","feature":"Guest registration page","scenario":"Desktop 1366×900: public guest form fits the screen","expected":"no horizontal overflow","actual":"fits","status":"PASS","sev":"","fix":""}
+{"id":"UI-013","cat":"Responsive","feature":"Phone navigation","scenario":"menu reachable on a 375 px phone","expected":"sidebar visible or a menu button","actual":"sidebar visible","status":"PASS","sev":"","fix":""}
+{"id":"UI-014","cat":"Cross-browser","feature":"Chromium (Chrome/Edge)","scenario":"sign in, open 6 main pages, member table, guest page","expected":"all work, 0 JS errors","actual":"pages failed: none; member rows 25; guest page ok; JS errors 0","status":"PASS","sev":"","fix":""}
+{"id":"UI-015","cat":"Cross-browser","feature":"Firefox","scenario":"sign in, open 6 main pages, member table, guest page","expected":"all work, 0 JS errors","actual":"pages failed: none; member rows 25; guest page ok; JS errors 0","status":"PASS","sev":"","fix":""}
+{"id":"UI-016","cat":"Cross-browser","feature":"WebKit (Safari)","scenario":"sign in, open 6 main pages, member table, guest page","expected":"all work, 0 JS errors","actual":"pages failed: none; member rows 25; guest page ok; JS errors 0","status":"PASS","sev":"","fix":""}
+{"id":"UI-017","cat":"Accessibility","feature":"Login page","scenario":"axe-core WCAG 2.1 AA scan: Login page","expected":"0 critical/serious violations","actual":"no violations","status":"PASS","sev":"","fix":""}
+{"id":"UI-018","cat":"Accessibility","feature":"Keyboard","scenario":"Tab from page start lands on a form field / control","expected":"focusable control","actual":"current-password","status":"PASS","sev":"","fix":""}
+{"id":"UI-019","cat":"Accessibility","feature":"Keyboard","scenario":"Enter key submits the sign-in form","expected":"signed in","actual":"signed in","status":"PASS","sev":"","fix":""}
+{"id":"UI-020","cat":"Accessibility","feature":"Dashboard page","scenario":"axe-core WCAG 2.1 AA scan: Dashboard page","expected":"0 critical/serious violations","actual":"no violations","status":"PASS","sev":"","fix":""}
+{"id":"UI-021","cat":"Accessibility","feature":"Members page","scenario":"axe-core WCAG 2.1 AA scan: Members page","expected":"0 critical/serious violations","actual":"no violations","status":"PASS","sev":"","fix":""}
+{"id":"UI-022","cat":"Accessibility","feature":"Visitors page","scenario":"axe-core WCAG 2.1 AA scan: Visitors page","expected":"0 critical/serious violations","actual":"no violations","status":"PASS","sev":"","fix":""}
+{"id":"UI-023","cat":"Accessibility","feature":"Guest registration page","scenario":"axe-core WCAG 2.1 AA scan: Guest registration page","expected":"0 critical/serious violations","actual":"no violations","status":"PASS","sev":"","fix":""}
+{"id":"UI-024","cat":"Error handling","feature":"Login screen","scenario":"wrong password shows a clear message","expected":"message shown","actual":"shown","status":"PASS","sev":"","fix":""}
+{"id":"UI-025","cat":"Error handling","feature":"Guest page","scenario":"invalid guest link shows a friendly message","expected":"message shown","actual":"shown","status":"PASS","sev":"","fix":""}
+{"id":"UI-026","cat":"Error handling","feature":"Unknown address","scenario":"unknown page address","expected":"redirects to dashboard / sign-in","actual":"/no-such-page","status":"PASS","sev":"","fix":""}
+SUMMARY {"total":26,"pass":26,"fail":0,"blocked":0}

@@ -1,0 +1,13 @@
+{
+  "name": "noormahal-qa",
+  "private": true,
+  "type": "module",
+  "description": "QA audit: API/security audit and browser checks (responsive, cross-browser, accessibility). Reports go to qa/reports.",
+  "scripts": {
+    "api": "node api-audit.mjs",
+    "browser": "node browser-audit.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.2"
+  }
+}

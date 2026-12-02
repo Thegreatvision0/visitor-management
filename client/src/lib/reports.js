@@ -126,12 +126,12 @@ export function makeReports(D) {
       return { cols: ['Branch', 'State', 'Members', 'Requests', 'Approved', 'Arrived', 'Stayed in period', 'Residing now'],
         rows: data.branches.filter(b => D.inScope(b.id) && inBr(c, b.id)).sort((a, b) => D.bName(a.id).localeCompare(D.bName(b.id))).map(b => {
           const R = D.regs().filter(r => r.branchId === b.id && ovWin(c, stayStart(r), stayEnd(r)));
-          return [D.bName(b.id), b.state, data.members.filter(m => m.branchId === b.id).length, R.length, R.filter(r => r.approvedFrom).length, R.filter(r => inWin(c, dayOf(r.actualIn)) || (!c.from && !c.to && r.actualIn)).length, R.filter(r => stayedIn(c, r)).length, R.filter(r => r.status === 'Checked In').length];
+          return [D.bName(b.id), b.state, (D.partial ? D.membersInBranch(b.id) : data.members.filter(m => m.branchId === b.id).length), R.length, R.filter(r => r.approvedFrom).length, R.filter(r => inWin(c, dayOf(r.actualIn)) || (!c.from && !c.to && r.actualIn)).length, R.filter(r => stayedIn(c, r)).length, R.filter(r => r.status === 'Checked In').length];
         }) };
     } },
     { id: 'state', name: 'State-wise sewadar', uses: ['period', 'state'], run(c) {
       const g = {};
-      data.branches.filter(b => inBr(c, b.id)).forEach(b => { g[b.state] = g[b.state] || { b: 0, m: 0, r: 0, a: 0, s: 0, n: 0 }; g[b.state].b++; g[b.state].m += data.members.filter(m => m.branchId === b.id).length; });
+      data.branches.filter(b => inBr(c, b.id)).forEach(b => { g[b.state] = g[b.state] || { b: 0, m: 0, r: 0, a: 0, s: 0, n: 0 }; g[b.state].b++; g[b.state].m += (D.partial ? D.membersInBranch(b.id) : data.members.filter(m => m.branchId === b.id).length); });
       D.regs().filter(r => ovWin(c, stayStart(r), stayEnd(r))).forEach(r => {
         const s = g[bState(r.branchId)]; if (!s) return;
         s.r++; if (inWin(c, dayOf(r.actualIn)) || (!c.from && !c.to && r.actualIn)) s.a++; if (stayedIn(c, r)) s.s++; if (r.status === 'Checked In') s.n++;

@@ -44,6 +44,11 @@ export function makeDomain(data, me) {
   const allMembers = () => me.role === 'coordinator' ? data.members.filter(m => family.has(m.branchId)) : data.members;
   const members = () => allMembers().filter(m => !m.archived);
   const archivedMembers = () => allMembers().filter(m => m.archived);
+  /* working-set mode (large databases): the browser holds only open/recent requests and their members, so totals come from the server */
+  const partial = !!data.partial, C = data.counts || {};
+  const memberCount = () => partial ? C.members || 0 : members().length;
+  const archivedCount = () => partial ? C.archived || 0 : archivedMembers().length;
+  const membersInBranch = id => partial ? (C.membersByBranch || {})[id] || 0 : data.members.filter(m => m.branchId === id && !m.archived).length;
 
   /* Bed status: Cleaning > Occupied (checked-in allocation) > Reserved (approved, not yet in) > Available */
   let bs = null;
@@ -104,7 +109,7 @@ export function makeDomain(data, me) {
   return {
     feature, demo: !!data.demo, data, me, role, roles: data.roles, member, reg, branch, dept, bedO, room, bldg, site, bName, dName, mName,
     activeAlloc, activeDuty, bedShort, bedPath, allocBedText, can, canEdit, hasCap, vcaps, canDept, canEditMember, isMgmt, family, inScope,
-    regs, members, allMembers, archivedMembers, residency, hasStayed, archivedRegs: () => A.regs, archivedBranches: () => A.branches, archivedDepts: () => A.depts, roomsIn, bedsIn, bedStates, conflicts, memberStatus, liveReg, dutyOn, attStatus, attPct, onSite, memberAtt, submittedAt, lastActivity, branchLabel,
+    regs, members, allMembers, archivedMembers, partial, memberCount, archivedCount, membersInBranch, residency, hasStayed, archivedRegs: () => A.regs, archivedBranches: () => A.branches, archivedDepts: () => A.depts, roomsIn, bedsIn, bedStates, conflicts, memberStatus, liveReg, dutyOn, attStatus, attPct, onSite, memberAtt, submittedAt, lastActivity, branchLabel,
     branchOpts, deptOpts, STATES, RELS, SHIFTS, shiftLbl, stayStart, stayEnd
   };
 }

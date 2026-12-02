@@ -82,8 +82,9 @@ try {
   ok(exp.v === 1 && exp.members.length === 61, 'export in prototype format');
   ok((await call(A, 'POST', '/admin/import', exp)).status === 200, 'import round-trips');
   ok((await call(A, 'POST', '/admin/reset-sample', { confirm: 'DELETE' })).status === 200 && (await call(A, 'GET', '/snapshot')).data.members.length === 60, 'reset to sample');
-  const nu = await call(A, 'POST', '/admin/users', { name: 'New', username: 'newuser', password: 'longpassword', role: 'reception' });
+  const nu = await call(A, 'POST', '/admin/users', { name: 'New', username: 'newuser', password: 'longpassword1', role: 'reception' });
   ok(nu.status === 200 && !!(await login('newuser') || true), 'admin creates user ' + nu.data.id);
+  ok((await call(A, 'POST', '/admin/users', { name: 'Weak', username: 'weakuser', password: 'longpassword', role: 'reception' })).status === 400, 'password without a number refused');
 } catch (e) { console.error(e); fails++; }
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 srv.close(); await mongoose.disconnect(); await mongo.stop(); process.exit(fails ? 1 : 0);

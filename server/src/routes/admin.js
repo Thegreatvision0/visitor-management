@@ -14,6 +14,7 @@ import { ROLE_DEFAULTS, PAGE_KEYS, PERM_KEYS, resolveRoles, VISIT_CAP_KEYS, VISI
 import { sameName, today } from '../../../shared/dates.js';
 import { personName, cleanText } from '../../../shared/text.js';
 import { normalizeAll } from '../services/data.js';
+import { passwordProblem } from '../lib/security.js';
 
 const r = Router();
 r.use(superOnly);
@@ -39,7 +40,7 @@ async function saveUser(req, id) {
   v.username = v.username.toLowerCase();
   if (!/^[a-z0-9._-]{3,40}$/.test(v.username)) fail('Username: 3–40 characters, letters, digits, dot, dash or underscore.');
   if (!id && !v.password) fail('Password is required for a new user.');
-  if (v.password && String(v.password).length < 8) fail('Password must have at least 8 characters.');
+  if (v.password) { const bad = passwordProblem(v.password); if (bad) fail(bad); }
   if (v.role === 'coordinator' && !(v.branchId && await Branch.exists({ _id: v.branchId }))) fail('A Branch Coordinator needs a branch.');
   if (v.role === 'supervisor' && !(await deptOk())) fail('A Department Supervisor needs a department.');
   if (await User.exists({ _id: { $ne: id || null }, username: v.username })) fail('This username is already taken.');

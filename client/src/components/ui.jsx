@@ -151,7 +151,7 @@ export const Avatar = ({ m, size }) => {
   if (!m) return <span className="av" style={{ background: 'var(--gray)' }}>?</span>;
   const st = size ? { width: size, height: size, borderRadius: 10 } : null;
   return m.photo ? <img className="av" style={st} src={m.photo} alt="" />
-    : <span className="av" style={{ ...st, background: `hsl(${hue(m.name)} 45% 40%)` }}>{m.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</span>;
+    : <span className="av" style={{ ...st, background: `hsl(${hue(m.name)} 45% 32%)` }}>{m.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</span>;
 };
 export const Bar = ({ l, v, max }) => <div className="row"><span>{l}</span><div className="bar"><i style={{ width: (max ? Math.round(v / max * 100) : 0) + '%' }} /></div><b>{v}</b></div>;
 
@@ -160,10 +160,10 @@ export function FInput({ k, ph, type }) {
   const { ui, setF } = useApp();
   return <input className="in" type={type || 'text'} value={ui.f[k] || ''} placeholder={ph} onChange={e => setF(k, e.target.value)} />;
 }
-export function FSelect({ k, opts, all, onPick }) {
+export function FSelect({ k, opts, all, onPick, label }) {
   const { ui, setF } = useApp();
   return (
-    <select className="in" value={ui.f[k] || ''} onChange={e => { setF(k, e.target.value); if (onPick) onPick(e.target.value); }}>
+    <select className="in" aria-label={label || all || k} value={ui.f[k] || ''} onChange={e => { setF(k, e.target.value); if (onPick) onPick(e.target.value); }}>
       {all != null ? <option value="">{all}</option> : null}
       {normOpts(opts).map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
     </select>

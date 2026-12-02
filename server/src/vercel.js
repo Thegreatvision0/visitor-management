@@ -4,6 +4,7 @@ process.env.TZ = process.env.APP_TZ || 'Asia/Kolkata'; // Vercel does not allow 
 import mongoose from 'mongoose';
 import { createApp, bootstrapData } from './index.js';
 import { dbOptions } from './lib/config.js';
+import { productionProblems } from './lib/security.js';
 
 const app = createApp();
 let ready = null;
@@ -12,6 +13,12 @@ function boot() {
     const missing = ['MONGODB_URI', 'JWT_SECRET'].filter(k => !process.env[k]);
     if (missing.length) throw new Error('Missing environment variable(s) in Vercel: ' + missing.join(', '));
     if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be a long random string (32+ characters).');
+    /* the same production checks as the own-server start (index.js); a function cannot stop the deployment, so:
+       a weak secret refuses every request, and sample data is simply never loaded into the live database */
+    for (const p of productionProblems()) {
+      if (/^JWT_SECRET/.test(p)) throw new Error(p);
+      if (/SEED_ON_EMPTY/.test(p)) { console.warn('Production: ' + p + ' Sample data loading is switched off.'); process.env.SEED_ON_EMPTY = 'false'; }
+    }
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, ...dbOptions() });
     await bootstrapData();
   })().catch(e => { ready = null; throw e; }); // try again on the next request

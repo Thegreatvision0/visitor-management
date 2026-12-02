@@ -16,7 +16,7 @@ export function looksJunk(s) {
   return false;
 }
 const real = what => s => !looksJunk(s) || `${what} looks like test or placeholder text — please enter the real value.`;
-const refineReal = (schema, what) => schema.superRefine((s, ctx) => { const r = real(what)(s); if (r !== true) ctx.addIssue({ code: z.ZodIssueCode.custom, message: r }); });
+const refineReal = (schema, what) => schema.superRefine((s, ctx) => { const r = real(what)(s); if (r !== true) ctx.addIssue({ code: 'custom', message: r }); });
 
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u; // any script (Latin, Devanagari, Gurmukhi …), spaces, . ' -
 const personName = what => refineReal(z.string().trim().min(2, `${what} must have at least 2 letters.`).max(80, `${what} is too long.`).regex(NAME, `${what} may contain only letters, spaces and . ' -`), what);
@@ -28,7 +28,7 @@ const req = what => z.string().trim().min(1, `${what} is required.`);
 
 export const memberSchema = z.object({
   name: personName('Full name'), mobile: mobile('Mobile number'), dob: date('Date of birth'),
-  gender: z.enum(GENDERS, { errorMap: () => ({ message: 'Choose a gender.' }) }), type: z.enum(TYPES, { errorMap: () => ({ message: 'Choose a member type.' }) }),
+  gender: z.enum(GENDERS, { error: 'Choose a gender.' }), type: z.enum(TYPES, { error: 'Choose a member type.' }),
   state: req('State'), branchId: req('Branch'), district: place('District'), address: text('Address', 5, 300),
   emName: personName('Emergency contact name'), emPhone: mobile('Emergency contact mobile'), emRel: z.string().optional()
 }).passthrough().superRefine((v, ctx) => {
@@ -65,7 +65,7 @@ export const guestSchema = z.object({
   name: personName('Your name'), mobile: mobile('Mobile number'), email: opt(z.string().trim().email('Enter a valid email address.')),
   organisation: opt(text('Organisation', 2, 120)), city: opt(place('City')),
   people: z.preprocess(x => x === '' || x == null ? undefined : Number(x), // empty = 1 person
-    z.number({ invalid_type_error: 'Number of people must be a number.' }).int('Number of people must be a whole number.').min(1, 'Number of people must be between 1 and 50.').max(50, 'Number of people must be between 1 and 50.').optional()),
+    z.number({ error: 'Number of people must be a number.' }).int('Number of people must be a whole number.').min(1, 'Number of people must be between 1 and 50.').max(50, 'Number of people must be between 1 and 50.').optional()),
   meetWith: text('Whom you are meeting', 2, 80), deptName: text('Department', 2, 80), date: date('Date'), time: z.string().regex(TIME, 'Enter the time as HH:MM.'),
   purpose: text('Purpose of the visit', 3, 300)
 }).passthrough();

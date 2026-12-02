@@ -88,7 +88,11 @@ function MemberAttendance({ id }) {
     </> : <div className="empty">No attendance recorded yet.</div>}
   </>;
 }
-export const memberView = (app, id) => app.openModal(<MemberView id={id} />);
+/* large databases (working-set mode): the member's full history is fetched first, then shown like any other */
+export const memberView = async (app, id) => {
+  if (app.D && app.D.partial) { try { app.absorb(await app.api.get(`/members/${encodeURIComponent(id)}/details`)); } catch (e) { app.toast(e.message, 'bad'); return; } }
+  app.openModal(<MemberView id={id} />);
+};
 
 /* "Delete" archives: the Member ID is never reused, history is kept, and the member can be found and restored. */
 export function memberDelete(app, id) {

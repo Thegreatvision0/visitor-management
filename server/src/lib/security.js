@@ -1,4 +1,5 @@
 /* Production hardening: security headers, client IP behind Cloudflare Tunnel, sign-in rate limiting, start-up checks. */
+import { LoginFail } from '../models/index.js';
 import os from 'node:os';
 
 export const isProd = () => process.env.NODE_ENV === 'production';
@@ -31,32 +32,57 @@ export function securityHeaders(req, res, next) {
   next();
 }
 
-/* ---- sign-in rate limiting (in memory; the app runs as one process) ----
+/* ---- sign-in rate limiting ----
    8 failed attempts for the same username from the same IP, or 30 failures from one IP,
-   within 15 minutes → that IP must wait. A successful sign-in clears the username's counter. */
+   within 15 minutes → that IP must wait. A successful sign-in clears the username's counter.
+   One server process keeps the counters in memory; on Vercel several instances run at once,
+   so the counters live in MongoDB (LoginFail, removed automatically after 15 minutes). */
 const WINDOW = 15 * 60 * 1000, PER_USER = 8, PER_IP = 30;
+const shared = () => !!process.env.VERCEL || process.env.LOGIN_LIMIT_STORE === 'db';
 const fails = new Map(); // key → [timestamps]
 const recent = key => { const now = Date.now(), l = (fails.get(key) || []).filter(t => now - t < WINDOW); fails.set(key, l); return l; };
-export function loginBlocked(ip, username) {
-  const a = recent(ip + '|' + username), b = recent(ip);
+const times = async key => shared() ? (await LoginFail.find({ key, at: { $gt: new Date(Date.now() - WINDOW) } }, { at: 1 }).lean()).map(f => +f.at) : recent(key);
+export async function loginBlocked(ip, username) {
+  const a = await times(ip + '|' + username), b = await times(ip);
   if (a.length < PER_USER && b.length < PER_IP) return 0;
   const first = Math.min(...(a.length >= PER_USER ? a : b));
   return Math.max(1, Math.ceil((first + WINDOW - Date.now()) / 60000)); // minutes to wait
 }
-export function loginFailed(ip, username) { recent(ip + '|' + username).push(Date.now()); recent(ip).push(Date.now()); }
-export function loginOk(ip, username) { fails.delete(ip + '|' + username); }
+export async function loginFailed(ip, username) {
+  if (shared()) await LoginFail.insertMany([{ key: ip + '|' + username }, { key: ip }]);
+  else { recent(ip + '|' + username).push(Date.now()); recent(ip).push(Date.now()); }
+}
+export async function loginOk(ip, username) { if (shared()) await LoginFail.deleteMany({ key: ip + '|' + username }); else fails.delete(ip + '|' + username); }
 setInterval(() => { for (const k of fails.keys()) if (!recent(k).length) fails.delete(k); }, WINDOW).unref();
 
 /** The well-known demo password must never stay in use on a live system. */
 export const demoPassword = () => process.env.SEED_PASSWORD || 'Noormahal@123';
 
-/** Refuse to start in production with an unsafe configuration. */
-export function productionChecks() {
-  if (!isProd()) return;
+/* passwords people pick first and attackers try first */
+const COMMON = new Set(['12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'password', 'password1', 'password123', 'passw0rd',
+  'qwerty123', 'qwertyuiop', 'abc12345', 'abcd1234', 'admin123', 'admin1234', 'welcome1', 'welcome123', 'iloveyou1', 'india123', 'noormahal', 'noormahal123', 'nurmahal123', 'djjs1234']);
+/** Why a new password is not acceptable ('' = fine): 8+ characters, a letter and a digit, not a common one, not the demo password on a live system. */
+export function passwordProblem(pw) {
+  const p = String(pw || '');
+  if (p.length < 8) return 'The password must have at least 8 characters.';
+  if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'The password must contain at least one letter and one number.';
+  if (COMMON.has(p.toLowerCase())) return 'This password is too common — choose another.';
+  if (isProd() && p === demoPassword()) return 'This is the demo password — choose your own.';
+  return '';
+}
+
+/** Unsafe production settings, as messages (empty = fine). */
+export function productionProblems() {
+  if (!isProd()) return [];
   const problems = [];
   const s = process.env.JWT_SECRET || '';
   if (s.length < 32 || /change-me/i.test(s)) problems.push('JWT_SECRET must be a long random string (32+ characters).');
   if (process.env.SEED_ON_EMPTY !== 'false' && process.env.DEMO_MODE !== 'true') problems.push('Set SEED_ON_EMPTY=false so sample data is never loaded into the live database.');
+  return problems;
+}
+/** Refuse to start in production with an unsafe configuration (own server). Vercel: see vercel.js. */
+export function productionChecks() {
+  const problems = productionProblems();
   if (problems.length) { console.error('Refusing to start in production:\n - ' + problems.join('\n - ')); process.exit(1); }
 }
 

@@ -112,6 +112,18 @@ export default function Layout({ page, children }) {
     const h = e => { if (top.current && !top.current.contains(e.target)) setMenu(null); };
     document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
   }, []);
+  /* large databases (working-set mode): ask the server, absorb what it finds; the search below then lists it as usual */
+  useEffect(() => {
+    const s = q.trim();
+    if (!D.partial || s.length < 2) return undefined;
+    const t = setTimeout(() => {
+      const e = encodeURIComponent(s);
+      app.api.get(`/members/search?q=${e}&size=8`).then(app.absorb).catch(() => {});
+      app.api.get(`/members/search?q=${e}&size=3&view=archived`).then(app.absorb).catch(() => {});
+      if (/^[A-Za-z]{1,3}-?d{2,}$/.test(s)) app.api.get(`/regs/${encodeURIComponent(s.toUpperCase())}`).then(app.absorb).catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, D.partial]); // eslint-disable-line react-hooks/exhaustive-deps
   const nn = notices(D), approvalsN = D.regs().filter(r => r.status === 'Submitted' || pendingExt(r)).length;
   /* archived members are found too (marked), so a "deleted" Member ID never just disappears */
   const groups = G ? searchAll(D, q) : [], flatHits = groups.flatMap(g => g[1]);
@@ -150,7 +162,7 @@ export default function Layout({ page, children }) {
           <div className="gsw">
             <Icon d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3" />
             <input ref={qRef} type="search" placeholder={G ? 'Search members, requests, guests, vehicles…  (Ctrl+K)' : 'Search member by ID, name or mobile…'} autoComplete="off" value={q} aria-label="Search"
-              aria-controls="gsearch-list" aria-expanded={menu === 'search' && ql.length >= 2}
+              role="combobox" aria-autocomplete="list" aria-controls="gsearch-list" aria-expanded={menu === 'search' && ql.length >= 2}
               onChange={e => { setQ(e.target.value); setMenu('search'); setHi(0); }} onFocus={() => setMenu('search')}
               onKeyDown={e => { if (!G) return; if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(h + 1, flatHits.length - 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(h - 1, 0)); }
                 if (e.key === 'Enter' && flatHits[hi]) { e.preventDefault(); pick(flatHits[hi]); } if (e.key === 'Escape') { setMenu(null); e.target.blur(); } }} />

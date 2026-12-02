@@ -49,8 +49,10 @@ export default function Dashboard() {
   /* arrivals & departures: last 14 days (or the 7 / 30 chosen) actual + next 7 days expected */
   const trend = D.feature('todayTasks') ? Number(app.ui.f['db.trend'] || 7) : 14;
   const days = []; for (let i = -trend; i <= 7; i++) days.push(addDays(t, i));
-  const arrOn = d => R.filter(r => d <= t ? r.actualIn && dayOf(r.actualIn) === d : r.status === 'Approved' && stayStart(r) === d).length;
-  const depOn = d => R.filter(r => d <= t ? r.actualOut && dayOf(r.actualOut) === d : r.status === 'Checked In' && stayEnd(r) === d).length;
+  /* large databases: past days come from the server's daily counts (the browser holds only open and recent requests) */
+  const C = D.data.counts;
+  const arrOn = d => D.partial && d <= t && C ? C.arrivals[d] || 0 : R.filter(r => d <= t ? r.actualIn && dayOf(r.actualIn) === d : r.status === 'Approved' && stayStart(r) === d).length;
+  const depOn = d => D.partial && d <= t && C ? C.departures[d] || 0 : R.filter(r => d <= t ? r.actualOut && dayOf(r.actualOut) === d : r.status === 'Checked In' && stayEnd(r) === d).length;
   const arrV = days.map(arrOn), depV = days.map(depOn);
   const fmtDay = (d, long) => { const p = d.split('-'); return long ? fd(d) : `${+p[2]} ${MON[+p[1] - 1]}`; };
 
@@ -107,7 +109,7 @@ export default function Dashboard() {
     <div className="kpis">
       <Kpi hero label="Currently residing" help="residing" value={res.length} icon={I.home} onClick={() => openTab('reception', 'r', { 'rc.q': '' })}
         sub={<>{ty('Short-Term')} short · {ty('Monthly')} monthly · {ty('Long-Term')} long{overdue.length ? <span className="pill bad">{overdue.length} overdue</span> : <> · none overdue</>}</>} />
-      <Kpi label="Registered sewadar" value={M.length.toLocaleString('en-IN')} icon={I.people} onClick={() => go('members')} sub="Member Master" />
+      <Kpi label="Registered sewadar" value={D.memberCount().toLocaleString('en-IN')} icon={I.people} onClick={() => go('members')} sub="Member Master" />
       <Kpi label="Expected arrivals" help="expected" value={K.expected.length} icon={I.inn} onClick={() => openTab('reception', 'a', { 'rc.af': '', 'rc.q': '' })}
         sub={<>{K.arrivedToday.length} arrived today{K.late.length ? <span className="pill warn">{K.late.length} late</span> : null}</>} />
       <Kpi label="Due to depart" help="dueToday" value={K.dueToday.length} icon={I.out} onClick={() => openTab('reception', 'd', { 'rc.df': '', 'rc.q': '' })}

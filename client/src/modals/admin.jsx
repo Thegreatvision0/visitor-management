@@ -93,7 +93,7 @@ function dangerAction(app, title, what, path, done, after) {
       return null;
     } }]} />);
 }
-export const admClearPeople = app => dangerAction(app, 'Delete all members & visits', <>Delete <b>all {app.data.members.length} members</b>, {app.data.regs.length} requests, bed allocations, sewa duties, attendance and guest visits. Branches, departments, buildings, rooms, beds, users and settings are kept.</>, '/admin/clear-people', 'All members and visits deleted');
+export const admClearPeople = app => dangerAction(app, 'Delete all members & visits', <>Delete <b>all {app.D.memberCount() + app.D.archivedCount()} members</b>, {app.D.partial ? app.data.counts.regs : app.data.regs.length} requests, bed allocations, sewa duties, attendance and guest visits. Branches, departments, buildings, rooms, beds, users and settings are kept.</>, '/admin/clear-people', 'All members and visits deleted');
 export const admClearAll = app => dangerAction(app, 'Delete everything', 'Empty the whole system — members, visits, branches, departments and every site, building, room and bed. Users, access settings and option lists are kept.', '/admin/clear-all', 'System emptied — start adding your own data', () => app.setFs({ 'acc.site': '', 'acc.bld': '' }));
 export const admReset = app => dangerAction(app, 'Reset to sample data', 'Replace all data with fresh sample data. Every change made so far will be lost. Sign-in users are kept.', '/admin/reset-sample', 'Sample data restored');
 

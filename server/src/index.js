@@ -21,6 +21,7 @@ import deptRoutes from './routes/departments.js';
 import adminRoutes from './routes/admin.js';
 import visitRoutes from './routes/visits.js';
 import publicRoutes from './routes/public.js';
+import lookupRoutes from './routes/lookup.js';
 
 export function createApp() {
   const app = express();
@@ -43,6 +44,7 @@ export function createApp() {
     const ids = ((req.body || {}).ids || []).filter(x => mongoose.isValidObjectId(x));
     await markRead(req.user, ids); res.json({ ok: true });
   });
+  app.use('/api', lookupRoutes); // paged search, member details, report periods (large databases)
   app.use('/api', peopleRoutes);
   app.use('/api', deptRoutes);
   app.use('/api/regs', regRoutes);

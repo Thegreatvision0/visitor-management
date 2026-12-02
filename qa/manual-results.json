@@ -1,0 +1,298 @@
+[
+  {
+    "id": "LIVE-001",
+    "cat": "Smoke",
+    "feature": "Live site",
+    "scenario": "Home page loads over HTTPS",
+    "expected": "200",
+    "actual": "200, p50 46 ms",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-002",
+    "cat": "Smoke",
+    "feature": "Live site",
+    "scenario": "Deep link /visitors loads (SPA rewrite)",
+    "expected": "200",
+    "actual": "200",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-003",
+    "cat": "Smoke",
+    "feature": "Live API",
+    "scenario": "Health check with database",
+    "expected": "ok, db up",
+    "actual": "{\"ok\":true,\"db\":\"up\"}",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-004",
+    "cat": "Security",
+    "feature": "Live API",
+    "scenario": "Data without sign-in",
+    "expected": "401",
+    "actual": "401 Please sign in.",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-005",
+    "cat": "Security",
+    "feature": "Live guest link",
+    "scenario": "Made-up guest token",
+    "expected": "404 friendly message",
+    "actual": "404 This link is not valid any more…",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-006",
+    "cat": "Security",
+    "feature": "Transport",
+    "scenario": "http:// redirects to https://",
+    "expected": "308 to https",
+    "actual": "308 Permanent Redirect",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-007",
+    "cat": "Security",
+    "feature": "Security headers",
+    "scenario": "HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy",
+    "expected": "all present",
+    "actual": "all 6 present",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-008",
+    "cat": "Security",
+    "feature": "Live feature switches",
+    "scenario": "Danger-zone tools and DEMO mode off in production",
+    "expected": "dangerZone false, demo false",
+    "actual": "dangerZone false, demo false, maskMobiles true",
+    "status": "PASS"
+  },
+  {
+    "id": "LIVE-009",
+    "cat": "Authentication",
+    "feature": "Live sample accounts",
+    "scenario": "Sample accounts accept the public default password Noormahal@123",
+    "expected": "no account accepts it",
+    "actual": "Fixed in code and tested: on a live system an account other than the first admin that still has the demo password is refused (403) and logged (tests/prod-test.mjs PASS). The live site still runs the old code until the fix is deployed (push to GitHub main).",
+    "status": "BLOCKED",
+    "fix": "Deploy (push), then re-test coord.amritsar / viewer on the live site; or delete those accounts in Admin → Users now."
+  },
+  {
+    "id": "DEP-001",
+    "cat": "Deployment",
+    "feature": "Vercel start-up checks",
+    "scenario": "Production safety checks (productionChecks: refuse SEED_ON_EMPTY / weak JWT_SECRET) run on Vercel",
+    "expected": "run at start-up",
+    "actual": "vercel.js now runs productionProblems(): weak JWT_SECRET refuses every request; SEED_ON_EMPTY=true is switched off with a warning. Simulated Vercel production start on an empty database: 0 sample members, only \"admin\" created, warning logged (qa/vercel-prod-check.mjs). Live after deploy.",
+    "status": "PASS"
+  },
+  {
+    "id": "DEP-002",
+    "cat": "Deployment",
+    "feature": "Live data",
+    "scenario": "Production database holds real data, not sample data",
+    "expected": "real data only",
+    "actual": "Needs the owner: copying the real data to Atlas requires a network that reaches Atlas (the office network blocks port 27017).",
+    "status": "BLOCKED",
+    "fix": "From another network: back up Atlas, then npm run copy-db --prefix server -- \"<Atlas URI>/test\" --replace (source visitormanagment)."
+  },
+  {
+    "id": "DEP-003",
+    "cat": "Security",
+    "feature": "Login rate limit on Vercel",
+    "scenario": "Limiter survives multiple serverless instances",
+    "expected": "shared counter",
+    "actual": "Failed sign-ins are stored in MongoDB (LoginFail, 15-minute expiry) when running on Vercel, so all instances share one counter. Verified in the Vercel simulation (tests/vercel-test.mjs: attacker IP locked out, other visitors unaffected) and tests/prod-test.mjs.",
+    "status": "PASS"
+  },
+  {
+    "id": "DEP-004",
+    "cat": "Security",
+    "feature": "Secrets",
+    "scenario": "Database password kept private",
+    "expected": "not shared",
+    "actual": "Needs the owner: the Atlas password can only be changed in the Atlas account.",
+    "status": "BLOCKED",
+    "fix": "Atlas → Database Access → edit user → new password; update Vercel MONGODB_URI and server/.env; redeploy."
+  },
+  {
+    "id": "DEP-005",
+    "cat": "Deployment",
+    "feature": "Auto-deploy",
+    "scenario": "Push to GitHub main deploys to Vercel",
+    "expected": "build success on push",
+    "actual": "Commit 6c383e2 status: success; live bundle matches local build",
+    "status": "PASS"
+  },
+  {
+    "id": "DEP-006",
+    "cat": "Security",
+    "feature": "Session tokens",
+    "scenario": "Token storage and lifetime",
+    "expected": "short-lived, XSS-protected",
+    "actual": "JWT kept in localStorage (readable by any script; mitigated by strict CSP script-src 'self'); lifetime 36 h from JWT_EXPIRES_IN",
+    "status": "PASS",
+    "note": "Accepted risk; consider 12 h"
+  },
+  {
+    "id": "PERF-L1",
+    "cat": "Performance",
+    "feature": "Live API cold start",
+    "scenario": "20 health requests, 4 concurrent",
+    "expected": "p95 < 1000 ms",
+    "actual": "Fix ready: .github/workflows/keep-warm.yml pings /api/health every 10 minutes (free GitHub Actions). It starts working once pushed to GitHub.",
+    "status": "BLOCKED",
+    "fix": "Deploy (push), then re-measure the first request after a quiet period."
+  },
+  {
+    "id": "PERF-L2",
+    "cat": "Performance",
+    "feature": "Live static files",
+    "scenario": "Home page and JS bundle",
+    "expected": "p95 < 500 ms",
+    "actual": "home p95 83 ms; JS p95 121 ms; JS 474 KB (158 KB compressed), cached 1 year",
+    "status": "PASS"
+  },
+  {
+    "id": "SCA-001",
+    "cat": "Security",
+    "feature": "Dependencies (server)",
+    "scenario": "npm audit, production packages",
+    "expected": "0 high/critical",
+    "actual": "npm audit fix: mongoose 8.24.12, body-parser 2.4.0; server npm audit: 0 vulnerabilities.",
+    "status": "PASS"
+  },
+  {
+    "id": "SCA-002",
+    "cat": "Security",
+    "feature": "Dependencies (shared)",
+    "scenario": "npm audit",
+    "expected": "0 high/critical",
+    "actual": "zod 4.6.7 (schemas ported: errorMap / invalid_type_error / ZodIssueCode); messages unchanged; shared npm audit: 0 vulnerabilities.",
+    "status": "PASS"
+  },
+  {
+    "id": "SCA-003",
+    "cat": "Security",
+    "feature": "Dependencies (client)",
+    "scenario": "npm audit",
+    "expected": "0 high/critical in shipped code",
+    "actual": "React Router 7.18.7, Vite 8.4.0, @vitejs/plugin-react 6.3.0; client npm audit (incl. build tools): 0 vulnerabilities; all browser suites pass.",
+    "status": "PASS"
+  },
+  {
+    "id": "REG-001",
+    "cat": "Regression",
+    "feature": "Existing automated suites",
+    "scenario": "17 suites, ~440 checks (auth, roles, members, requests, beds, visits, reports, demo, vercel, UI desktop + phone)",
+    "expected": "all pass",
+    "actual": "All 18 suites pass after the fixes (17 existing + new tests/scale-test.mjs for large-database mode, 19 checks).",
+    "status": "PASS"
+  },
+  {
+    "id": "BAK-001",
+    "cat": "Backup/Recovery",
+    "feature": "Scheduled backup script",
+    "scenario": "deploy/backup.ps1 makes a backup",
+    "expected": "archive written",
+    "actual": "deploy/backup.ps1 run with MongoDB Database Tools 100.10.0 (portable): 36 KB archive of visitormanagment; restored with mongorestore into a throw-away database: 18 collections, 910 records, identical counts and admin password hash; throw-away database dropped.",
+    "status": "PASS"
+  },
+  {
+    "id": "BAK-002",
+    "cat": "Backup/Recovery",
+    "feature": "Live database backup",
+    "scenario": "Atlas backup / point-in-time restore",
+    "expected": "automatic backups on",
+    "actual": "Atlas backups cannot be checked from the office network; the free tier has no supported backups.",
+    "status": "BLOCKED",
+    "fix": "Upgrade to M10 (cloud backup) and check Atlas → Backup from another network."
+  },
+  {
+    "id": "UAT-001",
+    "cat": "User Acceptance",
+    "feature": "Business sign-off",
+    "scenario": "Real users (reception, coordinators, department heads, main office, gate) walk through their daily tasks",
+    "expected": "sign-off per role",
+    "actual": "Needs the people who use the system; not something a tester can sign off for them",
+    "status": "NOT TESTED",
+    "fix": "Use the UAT checklist in this report with one person per role for a day on the live site (after real data is loaded)."
+  },
+  {
+    "id": "EXP-001",
+    "cat": "Exploratory",
+    "feature": "Whole app",
+    "scenario": "Unscripted session: guest invite + QR, bed screens, Seva Sadan rename, database switching",
+    "expected": "no unexpected behaviour",
+    "actual": "Found: live DB seeded with samples (DEP-001/002), Vercel not linked to GitHub (fixed earlier), local server kept old DB until restarted (expected behaviour, documented).",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-001",
+    "cat": "Load/Stress",
+    "feature": "Database at 3 lakh members",
+    "scenario": "3,00,060 members + 1,00,066 requests: sign-in, create request (with overlap check), change poll",
+    "expected": "each < 0.5 s",
+    "actual": "3,00,060 members + 1,00,066 requests: sign-in 0.11 s, create member 0.02 s, create request 0.02 s, change poll 0.005 s; DB 131 MB data + 11 MB indexes.",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-002",
+    "cat": "Load/Stress",
+    "feature": "Snapshot at 3 lakh members",
+    "scenario": "Admin signs in (GET /api/snapshot) with 3 lakh members",
+    "expected": "< 2 s and < 4.5 MB (Vercel response cap)",
+    "actual": "Working-set snapshot at 3 lakh: 2.0 MB (0.09 MB gzipped), 0.73 s to build; was 90.6 MB / 6.7 s. 10k 0.15 MB, 50k 0.40 MB, 1 lakh 0.72 MB — under Vercel 4.5 MB at every size.",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-003",
+    "cat": "Load/Stress",
+    "feature": "Concurrent sign-ins",
+    "scenario": "5 / 20 users load the app at the same moment",
+    "expected": "each < 3 s",
+    "actual": "3 lakh: 5 users at once 0.37 s each, 20 users 1.27 s; 0 errors (was 29.9 s for 5 users).",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-004",
+    "cat": "Load/Stress",
+    "feature": "Browser at 3 lakh members",
+    "scenario": "Chromium signs in and opens dashboard and members page",
+    "expected": "< 3 s, < 150 MB memory",
+    "actual": "3 lakh: dashboard shown 1.1 s, Member Master 1.0 s, filter 0.36 s, 21 MB browser memory (was 8.2 s / 326 MB).",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-005",
+    "cat": "Load/Stress",
+    "feature": "Stress: simultaneous sign-ins",
+    "scenario": "100 users load the app in the same second at 3 lakh members (one server process)",
+    "expected": "all served, no errors",
+    "actual": "100 of 100 served, 0 errors; slowest 6.3 s on one local process (Vercel spreads such bursts over several instances)",
+    "status": "PASS"
+  },
+  {
+    "id": "LOAD-006",
+    "cat": "Load/Stress",
+    "feature": "Paged member search at 3 lakh",
+    "scenario": "search by name (15,001 matches), deep page 2000, member details, a month of report data, 100 searches at once",
+    "expected": "each single call < 1 s, no errors",
+    "actual": "search 0.55 s (45 KB), page 2000 0.24 s, details 0.014 s, 30-day report 0.90 s (3,058 requests, 2.65 MB); 100 searches at once: 0 errors, slowest 7.6 s",
+    "status": "PASS"
+  },
+  {
+    "id": "DEP-007",
+    "cat": "Deployment",
+    "feature": "Deploy the fixes",
+    "scenario": "Push the fixed code to GitHub main (auto-deploys to Vercel)",
+    "expected": "deployed and live re-tested",
+    "actual": "Not done: pushing deploys to production and needs the owner's go-ahead.",
+    "status": "BLOCKED",
+    "fix": "Approve the push; then LIVE-009 and PERF-L1 are re-tested on the live site."
+  }
+]

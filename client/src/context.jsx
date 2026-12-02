@@ -15,6 +15,18 @@ const prep = d => {
 };
 export const useApp = () => useContext(Ctx);
 
+/* Working-set mode (large databases): records fetched on demand (search, member details, report periods) are kept
+   here and added to every snapshot, so open dialogs and lists keep resolving them after a reload. */
+const LISTS = ['members', 'regs', 'allocs', 'duties'];
+const withExtra = (d, extra) => {
+  if (!d || !d.partial) return d;
+  const out = { ...d, att: { ...extra.att, ...d.att } };
+  /* a fetched full record replaces the snapshot's light copy (no photo / shortened history) */
+  for (const k of LISTS) { const ex = extra[k]; out[k] = (d[k] || []).map(x => (x.trimmed || x.hasPhoto) && ex.has(x.id) ? ex.get(x.id) : x); const have = new Set(out[k].map(x => x.id)); out[k] = out[k].concat([...ex.values()].filter(x => !have.has(x.id))); }
+  return out;
+};
+const freshExtra = () => ({ members: new Map(), regs: new Map(), allocs: new Map(), duties: new Map(), att: {} });
+
 export function AppProvider({ children }) {
   const navigate = useNavigate();
   const [me, setMe] = useState(null);
@@ -30,6 +42,17 @@ export function AppProvider({ children }) {
   const reveal = useCallback(async id => { const r = await api.post(`/members/${id}/reveal`); setRevealed(x => ({ ...x, [id]: r })); }, []);
   useEffect(() => { api.get('/meta').then(setMeta).catch(() => {}); }, []);
   const tid = useRef(0);
+  const raw = useRef(null), extra = useRef(freshExtra());
+  const show = useCallback(d => { raw.current = d; setData(prep(withExtra(d, extra.current))); }, []);
+  /** Add records fetched from the server (working-set mode) to what every page and dialog can see. */
+  const absorb = useCallback(res => {
+    const patch = res.rows ? { ...res, members: res.rows } : res; // member search answers { rows, regs, … }
+    const x = extra.current;
+    if (LISTS.reduce((n, k) => n + x[k].size, 0) > 20000) extra.current = freshExtra(); // keep the browser light
+    for (const k of LISTS) (patch[k] || []).forEach(r => extra.current[k].set(r.id, r));
+    Object.assign(extra.current.att, patch.att || {});
+    if (raw.current) show(raw.current);
+  }, [show]);
 
   const toast = useCallback((msg, kind) => {
     const id = ++tid.current;
@@ -39,16 +62,16 @@ export function AppProvider({ children }) {
   const openModal = useCallback(node => setModal(node), []);
   const closeModal = useCallback(() => setModal(null), []);
 
-  const reload = useCallback(async () => { setData(prep(await api.get('/snapshot'))); }, []);
+  const reload = useCallback(async () => { show(await api.get('/snapshot')); }, [show]);
   const loadSession = useCallback(async () => {
     /* both requests at once — one network round trip less when signing in */
     const [u, d] = await Promise.all([api.get('/auth/me'), api.get('/snapshot').catch(e => e)]);
     if (u.mustChangePassword) { setMe(u); setData(null); return; } // temporary password: choose a new one first
     if (d instanceof Error) throw d;
-    setMe(u); setData(prep(d));
-  }, []);
+    setMe(u); show(d);
+  }, [show]);
   const logout = useCallback(() => {
-    setToken(null); setMe(null); setData(null); setModal(null); setUi({ f: {}, tab: {}, closed: {} }); setRevealed({});
+    setToken(null); setMe(null); setData(null); raw.current = null; extra.current = freshExtra(); setModal(null); setUi({ f: {}, tab: {}, closed: {} }); setRevealed({});
   }, []);
   const login = useCallback(async (username, password) => {
     const { token } = await api.post('/auth/login', { username, password });
@@ -106,7 +129,7 @@ export function AppProvider({ children }) {
 
   const feature = k => !!((data && data.features) || meta.features)[k];
   const retry = useCallback(async () => { try { await reload(); setOffline(false); toast('Connected again', 'ok'); } catch { setOffline(true); toast('Still cannot reach the server.', 'bad'); } }, [reload, toast]);
-  const value = { offline, retry, revealed, reveal, meta, feature, me, data, D, booting, login, logout, loadSession, reload, api, toast, openModal, closeModal, mutate, run, ui, setF, setFs, setTab, toggle, go };
+  const value = { absorb, offline, retry, revealed, reveal, meta, feature, me, data, D, booting, login, logout, loadSession, reload, api, toast, openModal, closeModal, mutate, run, ui, setF, setFs, setTab, toggle, go };
   return (
     <Ctx.Provider value={value}>
       {meta.demo ? <div className="demo-ribbon" role="note">DEMO — sample data in a separate demo database, not the live system</div> : null}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context.jsx';
 import { PageHead, Badge, BADGE, FInput, FSelect } from '../components/ui.jsx';
 import { today, fd } from '@shared/dates.js';
@@ -7,10 +7,21 @@ import { makeReports, reportCtx, exportReport, PERIODS, shiftPeriod } from '../l
 const GROUPS = [{ v: 'branch', l: 'Branch wise' }, { v: 'state', l: 'State wise' }, { v: 'month', l: 'Month wise' }, { v: 'week', l: 'Week wise' }, { v: 'day', l: 'Day wise' }];
 
 export default function Reports() {
-  const { D, me, ui, setF, setFs } = useApp(), f = ui.f;
+  const app = useApp(), { D, me, ui, setF, setFs } = app, f = ui.f;
   const REPORTS = useMemo(() => makeReports(D), [D]);
   const rep = REPORTS.find(r => r.id === (f['rp.id'] || 'summary')) || REPORTS[0], u = rep.uses;
   const c = reportCtx(f, D), out = rep.run(c);
+  /* large databases (working-set mode): the browser holds only open and recent requests, so the period's requests are fetched */
+  const [range, setRange] = useState({ busy: false, err: '' });
+  useEffect(() => {
+    if (!D.partial || !c.from || !c.to) return undefined;
+    let on = true; setRange({ busy: true, err: '' });
+    app.api.get(`/regs/range?from=${c.from}&to=${c.to}`).then(r => { if (on) { app.absorb(r); setRange({ busy: false, err: '' }); } })
+      .catch(e => { if (on) setRange({ busy: false, err: e.message }); });
+    return () => { on = false; };
+  }, [D.partial, c.from, c.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rangeNote = !D.partial ? null : range.err ? range.err : range.busy ? 'Loading the requests of this period…'
+    : !c.from || !c.to ? 'Large database: this view covers open requests and those ended in the last 30 days. Choose a period for complete figures.' : null;
   const per = c.per, at = c.at, periodic = !['all', 'custom'].includes(per);
   const showBranch = u.includes('branch') && (me.role !== 'coordinator' || D.family.size > 1);
   const dateInput = (k, def) => <input type="date" className="in" value={f[k] || def || ''} onChange={e => setF(k, e.target.value)} />;
@@ -32,6 +43,7 @@ export default function Reports() {
       <button className="btn" onClick={() => exportReport(rep, out, 'xls', meta)}>Export Excel</button>
       <button className="btn" onClick={() => window.print()}>Print</button>
     </PageHead>
+    {rangeNote ? <div className="note" role="status">{rangeNote}</div> : null}
     <div className="card">
       <div className="filters">
         <label className="flabel">Report<FSelect k="rp.id" opts={REPORTS.map(r => ({ v: r.id, l: r.name }))} /></label>

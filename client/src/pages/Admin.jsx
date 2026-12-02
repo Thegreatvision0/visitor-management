@@ -17,8 +17,8 @@ export default function Admin() {
 }
 
 function DataTab() {
-  const app = useApp(), { data } = app, file = useRef(null);
-  const n = [['Members', data.members.filter(m => !m.archived).length], ['Archived members', data.members.filter(m => m.archived).length], ['Requests', data.regs.length], ['Branches', data.branches.length], ['Departments', data.depts.length], ['Beds', data.beds.length], ['Allocations', data.allocs.length], ['Duties', data.duties.length], ['Attendance marks', Object.keys(data.att).length]];
+  const app = useApp(), { data, D } = app, file = useRef(null);
+  const n = [['Members', D.memberCount()], ['Archived members', D.archivedCount()], ['Requests', D.partial ? data.counts.regs : data.regs.length], ['Branches', data.branches.length], ['Departments', data.depts.length], ['Beds', data.beds.length], ['Allocations', data.allocs.length], ['Duties', data.duties.length], ['Attendance marks', Object.keys(data.att).length]];
   return <div className="grid g2">
     <div><h3>Data</h3><div className="kv">{n.map(([k, v]) => <div key={k}><span>{k}</span>{v}</div>)}</div>
       <div className="acts"><button className="btn" onClick={() => admExport(app)}>Download JSON backup</button><button className="btn" onClick={() => file.current.click()}>Import JSON</button></div>

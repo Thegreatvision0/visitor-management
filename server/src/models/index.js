@@ -15,12 +15,14 @@ const Branch = model('Branch', new Schema({
   archived: Archived
 }, opts));
 
-const Member = model('Member', new Schema({
-  _id: S, name: S, photo: S, mobile: { type: String, index: true }, dob: S, gender: S, address: S,
+const memberSchema = new Schema({
+  _id: S, name: { type: String, index: true }, photo: S, mobile: { type: String, index: true }, dob: { type: String, index: true }, gender: S, address: S,
   state: S, district: S, branchId: { type: String, index: true }, type: S,
   emName: S, emPhone: S, emRel: S, createdOn: S, sample: Boolean,
   archived: { type: new Schema({ on: S, by: S, reason: S }, { _id: false }), default: undefined } // set instead of deleting: ID and history are kept
-}, opts));
+}, opts);
+memberSchema.index({ branchId: 1, name: 1 }); // Member Master paged by branch (large databases)
+const Member = model('Member', memberSchema);
 
 const History = new Schema({ at: S, by: S, text: S }, { _id: false });
 const Ext = new Schema({ to: S, reason: S, status: S, by: S, byName: S, on: S, decidedBy: S }, { _id: false });
@@ -35,7 +37,7 @@ const Registration = model('Registration', new Schema({
   history: { type: [History], default: [] }, exts: { type: [Ext], default: [] },
   createdBy: S, createdOn: S, archived: Archived,
   typeOverride: { type: new Schema({ suggested: S, by: S, at: S }, { _id: false }), default: undefined } // approver chose a stay type other than the one the dates suggest
-}, opts));
+}, opts).index({ status: 1, arrival: 1 }).index({ arrival: 1, departure: 1 })); // working set and report periods (large databases)
 
 const Allocation = model('Allocation', new Schema({
   _id: S, regId: { type: String, index: true }, memberId: { type: String, index: true }, bedId: { type: String, index: true },
@@ -65,6 +67,9 @@ const User = model('User', new Schema({
   mustChangePassword: { type: Boolean, default: false }, // set for temporary / demo passwords
   visitCaps: { type: [String], default: [] } // extra guest visit permissions for this user, on top of the role
 }, opts));
+
+/* failed sign-ins on Vercel (several instances share one counter); MongoDB removes them after 15 minutes */
+const LoginFail = model('LoginFail', new Schema({ key: { type: String, index: true }, at: { type: Date, default: Date.now, expires: 900 } }));
 
 const AuditLog = model('AuditLog', new Schema({ at: { type: String, index: true }, by: S, text: S }, opts));
 
@@ -109,7 +114,7 @@ const notifSchema = new Schema({
 }, opts);
 const Notification = model('Notification', notifSchema);
 
-export { Branch, Member, Registration, Allocation, Duty, Attendance, Department, Site, Building, Room, Bed, User, AuditLog, Settings, Counter, Notification, GuestVisit };
+export { Branch, Member, Registration, Allocation, Duty, Attendance, Department, Site, Building, Room, Bed, User, LoginFail, AuditLog, Settings, Counter, Notification, GuestVisit };
 
 /* Collections holding sewadar data, keyed by the name used in the JSON backup format. */
 export const DATA_MODELS = {
